@@ -1,0 +1,63 @@
+1. Bản chất và định nghĩa của hai loại tham số
+@PathVariable (Tham số đường dẫn):
+
+Là annotation được sử dụng để trích xuất (bóc tách) các giá trị biến được cấu hình trực tiếp nằm bên trong cấu trúc đường dẫn URL (URI template).
+
+Giúp biến một đoạn của URL thành một tham số có động lực trong mã nguồn Java.
+
+@RequestParam (Tham số truy vấn):
+
+Là annotation được sử dụng để trích xuất các tham số truy vấn (Query Parameters) hoặc các tham số từ form dữ liệu (Form Data).
+
+Các tham số này nằm ở phía sau dấu chấm hỏi ? trên đường dẫn URL và liên kết với nhau bằng dấu &.
+
+2. So sánh chi tiết theo các tiêu chí thực tế
+Về vị trí hiển thị trên URL:
+
+@PathVariable: Nằm bên trong hệ thống phân cấp của URL. Ví dụ: /api/v1/movies/M001 (trong đó M001 là giá trị truyền vào).
+
+@RequestParam: Nằm sau dấu ? cuối URL dưới dạng các cặp key=value. Ví dụ: /api/v1/movies?genre=Sci-Fi (trong đó cặp key-value là genre=Sci-Fi).
+
+Về mục đích sử dụng cốt lõi:
+
+@PathVariable: Dùng để xác định đích danh một tài nguyên cụ thể mang tính duy nhất (Identity) trong hệ thống dữ liệu.
+
+@RequestParam: Dùng để thực hiện các hành động lọc (filter), tìm kiếm (search), sắp xếp (sort), hoặc phân trang (pagination) trên một tập hợp tài nguyên sẵn có.
+
+Về tính chất bắt buộc (Mặc định):
+
+@PathVariable: Luôn luôn là bắt buộc. Nếu client không truyền hoặc truyền thiếu phân đoạn này trên URL, Spring Boot sẽ lập tức trả về lỗi 404 Not Found vì sai cấu trúc đường dẫn.
+
+@RequestParam: Mặc định là bắt buộc, tuy nhiên rất dễ dàng cấu hình thành tùy chọn (không bắt buộc) bằng cách thiết lập thuộc tính required = false hoặc cung cấp giá trị mặc định bằng defaultValue.
+
+Ví dụ thực tế trong phát triển phần mềm:
+
+@PathVariable: Lấy thông tin chi tiết của tài khoản qua ID (/users/123), xem nội dung bài viết cụ thể (/posts/bi-kip-hoc-java), xóa một đơn hàng cụ thể (DELETE /orders/ORD-999).
+
+@RequestParam: Tìm kiếm sản phẩm theo khung giá (/products?minPrice=100&maxPrice=500), phân trang danh sách người dùng (/users?page=2&size=20), chọn ngôn ngữ hiển thị (/home?lang=vi).
+
+3. Giải thích lý do thiết kế cho từng tình huống trong bài toán
+Tại sao dùng @PathVariable cho Tình huống A (Xem chi tiết phim M001):
+
+Bộ phim có mã M001 là một thực thể/tài nguyên độc lập, tồn tại cố định và duy nhất trong cơ sở dữ liệu.
+
+Theo quy chuẩn thiết kế RESTful API, để định danh một tài nguyên cụ thể, ta phải dùng cấu trúc phân cấp danh từ: /movies/{movieId}.
+
+Việc đặt ID lên đường dẫn giúp URL tường minh, rõ nghĩa, thể hiện đúng bản chất client đang muốn "truy cập trực tiếp vào thực thể có tên là M001".
+
+Tại sao dùng @RequestParam cho Tình huống B (Lọc theo thể loại Sci-Fi):
+
+Thể loại phim Sci-Fi không phải là một tài nguyên đơn lẻ, mà nó đóng vai trò là một tiêu chí hoặc điều kiện lọc áp dụng lên danh sách phim.
+
+Client không gọi đích danh một bộ phim, mà họ đang yêu cầu: "Hãy lấy toàn bộ danh sách phim ra, sau đó sàng lọc lại và chỉ giữ lại những phim thuộc thể loại Sci-Fi".
+
+Sử dụng @RequestParam giúp API linh hoạt hơn rất nhiều. Nếu sau này hệ thống phát triển thêm các tính năng lọc theo năm sản xuất, lọc theo đạo diễn, hay sắp xếp theo đánh giá, ta chỉ cần nối thêm param vào URL (Ví dụ: /movies?genre=Sci-Fi&year=2026&sortBy=rating) mà hoàn toàn không làm thay đổi cấu trúc đường dẫn gốc của API.
+
+4. Tại sao không thể hoán đổi hai loại tham số này cho nhau?
+Nếu hoán đổi Tình huống A sang dùng Query Param (/movies?id=M001):
+
+Làm sai lệch ngữ nghĩa của RESTful API, khiến URL trông giống như một câu lệnh truy vấn lọc danh sách hơn là một đường dẫn đi thẳng tới tài nguyên cố định.
+
+Nếu hoán đổi Tình huống B sang dùng Path Variable (/movies/genres/Sci-Fi):
+
+Gây ra sự "bế tắc" và phá vỡ cấu trúc URL khi hệ thống mở rộng. Nếu client muốn lọc cùng lúc 3-4 tiêu chí (thể loại, năm, quốc gia, diễn viên), việc biến tất cả chúng thành các phân đoạn trên đường dẫn (ví dụ: /movies/genres/Sci-Fi/years/2026/countries/US) sẽ tạo ra những URL cực kỳ phức tạp, khó bảo trì và vi phạm nghiêm trọng quy chuẩn thiết kế hệ thống.
